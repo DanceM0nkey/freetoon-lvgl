@@ -25,6 +25,7 @@
 #include "retoon_bridge.h"
 #include "msgstore.h"
 #include "settings.h"
+#include "costs.h"
 #include "update_check.h"
 #include "homeassistant.h"
 #include "layout.h"
@@ -3305,6 +3306,16 @@ int main(int argc, char ** argv) {
             else if (!strncmp(argv[a], "smodal:", 7)) {    /* a settings modal (needs the settings screen open) */
                 extern void screen_settings_sim_modal(const char * which);
                 screen_settings_sim_modal(argv[a] + 7);
+                pump(20);
+            }
+            else if (!strcmp(argv[a], "costs")) {
+                /* eigen: 14 normale dagen (8 kWh, 3 m3) en een dure gisteren
+                 * (SIM_COSTS="kWh,m3", standaard 13 kWh en 5 m3), dan de melding */
+                double yk = 13, ym = 5;
+                if (getenv("SIM_COSTS")) sscanf(getenv("SIM_COSTS"), "%lf,%lf", &yk, &ym);
+                for (int d = 2; d <= COSTS_HIST_DAYS; d++) costs_sim_set(d, 7.5 + (d % 3) * 0.5, 2.6 + (d % 4) * 0.2);
+                costs_sim_set(1, yk, ym);
+                costs_check_now();
                 pump(20);
             }
             else if (!strncmp(argv[a], "notify:", 7)) {

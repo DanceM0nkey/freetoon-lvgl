@@ -122,6 +122,19 @@ static void on_dim_fc_min_change(lv_event_t * e) {
     settings.dim_fc_min = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED) ? 1 : 0;
     settings_save();
 }
+/* Eigen: kosten op de Energie-tegel en de melding bij hoge kosten (costs.c). */
+static const int cost_pcts[] = { 0, 15, 25, 50, 100 };
+static void on_energy_cost_label(lv_event_t * e) {
+    settings.energy_cost_label = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED) ? 1 : 0;
+    settings_save();
+}
+static void on_cost_alert(lv_event_t * e) {
+    unsigned i = lv_dropdown_get_selected(lv_event_get_target(e));
+    if (i >= sizeof cost_pcts / sizeof cost_pcts[0]) i = 0;
+    settings.cost_alert_pct = cost_pcts[i];
+    settings.cost_alert_day = 0;          /* opnieuw beoordelen met de nieuwe drempel */
+    settings_save();
+}
 static void on_energy_nilm_change(lv_event_t * e) {
     settings.energy_nilm_label = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED) ? 1 : 0;
     settings_save();
@@ -547,6 +560,27 @@ void open_display_modal(lv_event_t * e) {
     r = panel_row(p, y, tr("Energie-tegel: sprong in verbruik tonen (~120 W AAN)",
                            "Energy tile: show power jumps (~120 W ON)"), NULL);
     row_switch(r, settings.energy_nilm_label, on_energy_nilm_change);
+    y += 82;
+
+    r = panel_row(p, y, tr("Energie-tegel: kosten van vandaag tonen",
+                           "Energy tile: show today's cost"), NULL);
+    row_switch(r, settings.energy_cost_label, on_energy_cost_label);
+    y += 82;
+
+    r = panel_row(p, y, tr("Melding bij hoge kosten gisteren",
+                           "Notify when yesterday cost a lot"), NULL);
+    {
+        lv_obj_t * dd = lv_dropdown_create(r);
+        lv_dropdown_set_options(dd, tr("Uit\nVanaf 15% meer\nVanaf 25% meer\nVanaf 50% meer\nVanaf 2x zoveel",
+                                       "Off\nFrom 15% more\nFrom 25% more\nFrom 50% more\nFrom twice as much"));
+        uint16_t sel = 0;
+        for (unsigned i = 0; i < sizeof cost_pcts / sizeof cost_pcts[0]; i++)
+            if (cost_pcts[i] == settings.cost_alert_pct) sel = (uint16_t)i;
+        lv_dropdown_set_selected(dd, sel);
+        lv_obj_set_width(dd, SX(240));
+        lv_obj_align(dd, LV_ALIGN_RIGHT_MID, SX(-12), 0);
+        lv_obj_add_event_cb(dd, on_cost_alert, LV_EVENT_VALUE_CHANGED, NULL);
+    }
     y += 82;
 
     /* Klok Studio (#55): clock faces for the home tile and the dim screen */

@@ -7,6 +7,7 @@
 #include "strutil.h"
 #include "platform.h"
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -133,7 +134,10 @@ settings_t settings = {
     .anim_birthday_enabled    = 1,
     .anim_seasonal_enabled    = 1,
     .anim_dim_enabled         = 0,
-    .ui_theme                 = -1,  /* -1 = not in toonui.cfg yet: follows home_light_mode */
+    .ui_theme                 = -1,
+    .cost_alert_pct           = 25,
+    .cost_alert_day           = 0,
+    .energy_cost_label        = 1,  /* -1 = not in toonui.cfg yet: follows home_light_mode */
     .weather_anim_enabled     = 1,   /* also on Toon 1: no measurable CPU cost on .24 (2026-12-13) */
     .anim_duration_sec        = 25,
     .home_theme               = 0,
@@ -192,10 +196,10 @@ settings_t settings = {
     .ha_solar_entity     = "",
     .ha_solar_total_entity = "",
     .tile_flows          = "auto",
-    .rate_elec_kwh       = 0.30f,
+    .rate_elec_kwh       = 0.278070f,   /* eigen tarief (15 dec 2026), was 0.30 */
     .notify_quiet_from   = 23,
     .notify_quiet_to     = 7,
-    .rate_gas_m3         = 1.35f,
+    .rate_gas_m3         = 1.527940f,   /* eigen tarief (15 dec 2026), was 1.35 */
     .stats_show_euro     = 0,
     .dyn_elec            = 0,
     .dyn_gas             = 0,
@@ -502,6 +506,9 @@ void settings_load(void) {
         else if (strcmp(k, "anim_dim_enabled")      == 0) settings.anim_dim_enabled = iv;
         else if (strcmp(k, "weather_anim_enabled")  == 0) settings.weather_anim_enabled = iv;
         else if (strcmp(k, "ui_theme")              == 0) settings.ui_theme = iv;
+        else if (strcmp(k, "cost_alert_pct")        == 0) settings.cost_alert_pct = iv;
+        else if (strcmp(k, "cost_alert_day")        == 0) settings.cost_alert_day = iv;
+        else if (strcmp(k, "energy_cost_label")     == 0) settings.energy_cost_label = iv;
         else if (strcmp(k, "anim_duration_sec")     == 0) settings.anim_duration_sec = iv;
         else if (strcmp(k, "home_theme")         == 0) settings.home_theme = iv;
         else if (strcmp(k, "home_light_mode")    == 0) settings.home_light_mode = iv;
@@ -941,8 +948,12 @@ autodetect:
      * over SSH. With no file there, the user has to invent the key names
      * from memory. autodetect + mqtt migration run before this so the
      * persisted values reflect the right post-detect defaults. */
-    if (settings.rate_elec_kwh <= 0.0001f) settings.rate_elec_kwh = 0.30f;
-    if (settings.rate_gas_m3 <= 0.0001f)   settings.rate_gas_m3   = 1.35f;
+    if (settings.rate_elec_kwh <= 0.0001f) settings.rate_elec_kwh = 0.278070f;
+    if (settings.rate_gas_m3 <= 0.0001f)   settings.rate_gas_m3   = 1.527940f;
+    /* Eigen: stond nog de oude standaard (0,30 / 1,35) in toonui.cfg, dan nooit
+     * zelf ingesteld: vervang door het eigen tarief. Een zelf gekozen tarief blijft. */
+    if (fabsf(settings.rate_elec_kwh - 0.30f) < 0.00001f) settings.rate_elec_kwh = 0.278070f;
+    if (fabsf(settings.rate_gas_m3 - 1.35f) < 0.00001f)   settings.rate_gas_m3   = 1.527940f;
     if (!settings.waste_plugin[0]) {
         snprintf(settings.waste_plugin, sizeof(settings.waste_plugin), "33");
     }
@@ -1276,8 +1287,8 @@ static void settings_write_file(void) {
     fprintf(f, "master_host=%s\n",     settings.master_host);
     fprintf(f, "master_web_user=%s\n", settings.master_web_user);
     fprintf(f, "master_web_pass=%s\n", settings.master_web_pass);
-    fprintf(f, "rate_elec_kwh=%.4f\n", settings.rate_elec_kwh);
-    fprintf(f, "rate_gas_m3=%.4f\n",   settings.rate_gas_m3);
+    fprintf(f, "rate_elec_kwh=%.6f\n", settings.rate_elec_kwh);
+    fprintf(f, "rate_gas_m3=%.6f\n",   settings.rate_gas_m3);
     fprintf(f, "stats_show_euro=%d\n", settings.stats_show_euro);
     fprintf(f, "dyn_elec=%d\n",        settings.dyn_elec);
     fprintf(f, "dyn_gas=%d\n",         settings.dyn_gas);
@@ -1313,6 +1324,9 @@ static void settings_write_file(void) {
     fprintf(f, "anim_dim_enabled=%d\n", settings.anim_dim_enabled);
     fprintf(f, "weather_anim_enabled=%d\n", settings.weather_anim_enabled);
     fprintf(f, "ui_theme=%d\n", settings.ui_theme);
+    fprintf(f, "cost_alert_pct=%d\n", settings.cost_alert_pct);
+    fprintf(f, "cost_alert_day=%d\n", settings.cost_alert_day);
+    fprintf(f, "energy_cost_label=%d\n", settings.energy_cost_label);
     fprintf(f, "anim_duration_sec=%d\n", settings.anim_duration_sec);
     fprintf(f, "home_theme=%d\n", settings.home_theme);
     fprintf(f, "home_light_mode=%d\n", settings.home_light_mode);

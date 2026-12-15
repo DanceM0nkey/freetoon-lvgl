@@ -8,6 +8,7 @@
 #include "energy.h"          /* energy_connected, energy_power_w, energy_offline_label, energy_gas_today_m3 */
 #include "energy_prices.h"   /* ep_* (#44) */
 #include "meteradapter.h"    /* meter_state: NILM events */
+#include "costs.h"           /* kosten vandaag (eigen) */
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -116,13 +117,33 @@ void et_tile_update(int slot_active) {
             }
         }
         /* Gas used today, under the watts. Was removed (CR10) when it showed
-         * the meter total; users missed seeing their gas use here. */
+         * the meter total; users missed seeing their gas use here.
+         * Eigen: met de kosten van vandaag ervoor ("Vandaag € 2,14 · gas 1,23 m³"),
+         * oranje als vandaag nu al duurder is dan een normale hele dag. */
         if (lbl_energy_gas) {
             float g = energy_gas_today_m3();
-            if (g >= 0) {
-                char gb[40];
-                snprintf(gb, sizeof gb, tr("Gas vandaag %.2f m³", "Gas today %.2f m³"), g);
-                if (settings.language != LANG_EN) { char * d = strchr(gb, '.'); if (d) *d = ','; }
+            cost_day_t ct, cn;
+            int cost = settings.energy_cost_label && costs_today(&ct);
+            if (cost || g >= 0) {
+                char gb[96], gm[40] = "";
+                if (g >= 0) {
+                    snprintf(gm, sizeof gm, cost ? tr("gas %.2f m³", "gas %.2f m³")
+                                                 : tr("Gas vandaag %.2f m³", "Gas today %.2f m³"), g);
+                    if (settings.language != LANG_EN) { char * d = strchr(gm, '.'); if (d) *d = ','; }
+                }
+                if (cost) {
+                    char eur[24];
+                    costs_fmt_eur(eur, sizeof eur, ct.total_eur);
+                    int wide = tile && lv_obj_get_width(tile) >= SX(300);
+                    if (g < 0)      snprintf(gb, sizeof gb, tr("Vandaag %s", "Today %s"), eur);
+                    else if (wide)  snprintf(gb, sizeof gb, tr("Vandaag %s | %s", "Today %s | %s"), eur, gm);
+                    else            snprintf(gb, sizeof gb, "%s | %s", eur, gm + 4);   /* zonder "gas " */
+                    int hi = costs_normal(&cn, NULL) && ct.total_eur > cn.total_eur && cn.total_eur >= 0.5;
+                    ui_obj_set_style_text_color(lbl_energy_gas, lv_color_hex(hi ? 0xff9a3c : THEME_TEXT_DIM), 0);
+                } else {
+                    snprintf(gb, sizeof gb, "%s", gm);
+                    ui_obj_set_style_text_color(lbl_energy_gas, lv_color_hex(THEME_TEXT_DIM), 0);
+                }
                 ui_label_set_text(lbl_energy_gas, gb);
                 ui_obj_clear_flag(lbl_energy_gas, LV_OBJ_FLAG_HIDDEN);
             } else {

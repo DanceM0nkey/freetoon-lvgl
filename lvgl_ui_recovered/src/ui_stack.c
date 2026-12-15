@@ -9,6 +9,7 @@
  * activity, pushes the dim screen and lowers the backlight.
  */
 #include "notify_ext.h"
+#include "costs.h"
 #include "screens.h"
 #include "settings.h"
 #include "backlight.h"
@@ -549,4 +550,5 @@ void ui_init(void) {
     ui_mark_activity();
     apply_active_brightness();
     notify_ext_init();          /* notifications from outside (#102) */
+    costs_init();               /* energiekosten per dag + melding (eigen) */
 }

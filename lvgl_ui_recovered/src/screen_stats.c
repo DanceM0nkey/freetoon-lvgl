@@ -2188,7 +2188,7 @@ static void rate_modal_texts(void) {
         lv_label_set_text(g_rate_title, gas ? tr("Gastarief (€ / m³)", "Gas rate (€ / m³)")
                                             : tr("Stroomtarief (€ / kWh)", "Electricity rate (€ / kWh)"));
         lv_label_set_text(g_rate_hint, tr("Vast tarief, incl. btw", "Fixed rate, incl. VAT"));
-        snprintf(cur, sizeof cur, "%.2f", (double)(gas ? settings.rate_gas_m3 : settings.rate_elec_kwh));
+        snprintf(cur, sizeof cur, "%.6f", (double)(gas ? settings.rate_gas_m3 : settings.rate_elec_kwh));
     }
     lv_textarea_set_text(g_rate_ta, cur);
 }

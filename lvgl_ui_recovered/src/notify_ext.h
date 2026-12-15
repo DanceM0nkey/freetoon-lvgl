@@ -39,6 +39,11 @@ int  notify_ext_post_json(const char * body, size_t len, const char * via);
 int  notify_ext_post(const char * title, const char * text, const char * priority,
                      const char * icon, const char * sender, const char * id);
 
+/* As notify_ext_post, also when notifications from outside are switched
+ * off: for the Toon's own messages (costs.c). */
+int  notify_ext_post_own(const char * title, const char * text, const char * priority,
+                         const char * icon, const char * sender, const char * id);
+
 /* Create the LVGL drain timer. Call once on the LVGL thread (ui_init). */
 void notify_ext_init(void);
 

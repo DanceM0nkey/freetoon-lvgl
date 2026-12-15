@@ -259,9 +259,25 @@ int notify_ext_post_json(const char * body, size_t len, const char * via) {
     return post_core(n, via);
 }
 
+static int post_plain(const char * title, const char * text, const char * priority,
+                      const char * icon, const char * sender, const char * id, int timeout);
+
 int notify_ext_post(const char * title, const char * text, const char * priority,
                     const char * icon, const char * sender, const char * id) {
     if (!settings.notify_enabled) return NOTIFY_ERR_OFF;
+    return post_plain(title, text, priority, icon, sender, id, 60);
+}
+
+/* Eigen: meldingen van de Toon zelf (costs.c) staan los van "Meldingen van
+ * buiten toestaan". */
+int notify_ext_post_own(const char * title, const char * text, const char * priority,
+                        const char * icon, const char * sender, const char * id) {
+    /* een uur in beeld: wie om 7 uur niet langs de Toon loopt, ziet hem later nog */
+    return post_plain(title, text, priority, icon, sender, id, 3600);
+}
+
+static int post_plain(const char * title, const char * text, const char * priority,
+                      const char * icon, const char * sender, const char * id, int timeout) {
     nx_t n;
     memset(&n, 0, sizeof n);
     snprintf(n.title, sizeof n.title, "%s", title ? title : "");
@@ -272,7 +288,7 @@ int notify_ext_post(const char * title, const char * text, const char * priority
     const char * pr = priority ? priority : "";
     n.prio = !strcasecmp(pr, "urgent") || !strcasecmp(pr, "high") ? PR_URGENT
            : !strcasecmp(pr, "info") || !strcasecmp(pr, "low") ? PR_INFO : PR_NORMAL;
-    n.timeout = 60;
+    n.timeout = timeout;
     return post_core(n, sender);
 }
 

@@ -549,6 +549,10 @@ typedef struct {
      * home_light_mode stays 1 for Licht and 0 for the other three, so plugins and
      * code that only know light/dark keep working. */
     int   ui_theme;
+    /* Eigen uitbreiding: energiekosten (costs.c). Achteraan voor de plugin-ABI. */
+    int   cost_alert_pct;     /* melding als gisteren zoveel % duurder was dan normaal; 0 = uit */
+    int   cost_alert_day;     /* de dag (jaar*1000+yday) waarop dat laatst beoordeeld is */
+    int   energy_cost_label;  /* Energie-tegel: kosten van vandaag tonen (0/1) */
 } settings_t;
 
 #define FORECAST_AUTO   0
