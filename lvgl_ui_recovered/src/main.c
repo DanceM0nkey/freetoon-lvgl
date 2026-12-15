@@ -212,6 +212,13 @@ int main(int argc, char** argv) {
 
     layout_load_named(settings.active_layout);   /* home-tile layout: active preset */
     dim_layout_load();                            /* dim block layout */
+    /* Eigen: de Agenda eenmalig van het beginscherm (alle opgeslagen indelingen
+     * zijn per preset; de actieve telt). Daarna mag hij via de editor terug. */
+    if (!settings.eigen_agenda_weg) {
+        if (layout_eigen_drop_calendar(&g_layout)) layout_save_named(settings.active_layout);
+        settings.eigen_agenda_weg = 1;
+        settings_save();
+    }
 
     /* Marketplace registry — load before boxtalk so the handshake's
      * tile_slots_subscribe_all() has something to subscribe to. */

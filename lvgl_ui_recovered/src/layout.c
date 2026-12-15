@@ -67,14 +67,14 @@ static const layout_tile_t DEFAULTS[] = {
     /* type,           page, col, row, w, h, vis, slot */
     { LT_CLOCK,         0,   0,  0,  4, 2, 1, -1 },
     { LT_THERMOSTAT,    0,   0,  2,  4, 3, 1, -1 },
-    { LT_CALENDAR,      0,   4,  0,  3, 5, 1, -1 },
-    { LT_WASTE,         0,   7,  0,  2, 3, 1, -1 },
-    { LT_VENT,          0,   7,  3,  2, 3, 1, -1 },
+    /* Eigen: geen Agenda; Afval en Ventilatie nemen de middenkolom over. */
+    { LT_WASTE,         0,   4,  0,  5, 3, 1, -1 },
+    { LT_VENT,          0,   4,  3,  5, 2, 1, -1 },
     { LT_ENERGY,        0,   9,  0,  3, 2, 1, -1 },
     { LT_FAMILY,        0,   9,  2,  3, 2, 1, -1 },
     { LT_WATER,         0,   9,  4,  3, 2, 1, -1 },
     /* news ticker is row 5; forecast is a 2-row bar across the bottom (rows 6-7). */
-    { LT_NEWS_TICKER,   0,   0,  5,  7, 1, 1, -1 },
+    { LT_NEWS_TICKER,   0,   0,  5,  9, 1, 1, -1 },
     { LT_FORECAST,      0,   0,  6, 12, 2, 1, -1 },
     { LT_SLOT,          1,   0,  0,  6, 4, 1,  4 },   /* TILE_SLOT_P1_0 */
     { LT_SLOT,          1,   6,  0,  6, 4, 1,  5 },
@@ -100,6 +100,37 @@ void layout_migrate_legacy(int calendar_on, int have_pins) {
         p.type = LT_PINNED; p.row = cal->row + 3; p.h = 2;
         g_layout.tiles[g_layout.count++] = p;
     }
+}
+
+static int tile_at(const layout_tile_t * t, int col, int row, int w, int h) {
+    return t->col == col && t->row == row && t->w == w && t->h == h;
+}
+
+/* Eigen: haal de Agenda van het beginscherm (één keer). Staan de tegels nog
+ * zoals FreeToon ze standaard zette, dan schuiven Afval en Ventilatie in de
+ * vrije middenkolom en wordt de nieuwsregel breder; anders verdwijnt alleen
+ * de Agenda. 1 = de indeling is veranderd. */
+int layout_eigen_drop_calendar(layout_t * L) {
+    int ci = -1, wi = -1, vi = -1, ni = -1;
+    for (int i = 0; i < L->count; i++) {
+        const layout_tile_t * t = &L->tiles[i];
+        if (t->page != 0) continue;
+        if (t->type == LT_CALENDAR) ci = i;
+        else if (t->type == LT_WASTE) wi = i;
+        else if (t->type == LT_VENT) vi = i;
+        else if (t->type == LT_NEWS_TICKER) ni = i;
+    }
+    if (ci < 0) return 0;
+    if (tile_at(&L->tiles[ci], 4, 0, 3, 5) &&
+        wi >= 0 && tile_at(&L->tiles[wi], 7, 0, 2, 3) &&
+        vi >= 0 && tile_at(&L->tiles[vi], 7, 3, 2, 3)) {
+        L->tiles[wi].col = 4; L->tiles[wi].w = 5;
+        L->tiles[vi].col = 4; L->tiles[vi].w = 5; L->tiles[vi].h = 2;
+        if (ni >= 0 && tile_at(&L->tiles[ni], 0, 5, 7, 1)) L->tiles[ni].w = 9;
+    }
+    for (int i = ci; i + 1 < L->count; i++) L->tiles[i] = L->tiles[i + 1];
+    L->count--;
+    return 1;
 }
 
 void layout_reset_default(void) {

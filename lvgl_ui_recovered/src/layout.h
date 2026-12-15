@@ -106,7 +106,8 @@ void dim_layout_save(void);
 void dim_layout_reset_default(void);
 const char * dim_block_name(int id); /* human label for the dim editor */
 
-void layout_reset_default(void);   /* overwrite g_layout with the built-in default */
+void layout_reset_default(void);
+int  layout_eigen_drop_calendar(layout_t * L);   /* eigen: Agenda weg, 1 = veranderd */   /* overwrite g_layout with the built-in default */
 /* Once, for a Toon 2 that still showed the old fixed home layout (custom_layout_enabled=0,
  * removed in 1.0.37): the default layout made to look like it. The Agenda tile only stays
  * when the calendar is on; with pinned devices a Vastgepind tile takes the middle column

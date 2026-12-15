@@ -2774,6 +2774,13 @@ int main(int argc, char ** argv) {
     }
     layout_load_named(settings.active_layout);  /* home-tile layout: active preset */
     dim_layout_load();  /* dim block layout (seeds defaults if no file) */
+    /* Eigen: de Agenda eenmalig van het beginscherm (alle opgeslagen indelingen
+     * zijn per preset; de actieve telt). Daarna mag hij via de editor terug. */
+    if (!settings.eigen_agenda_weg) {
+        if (layout_eigen_drop_calendar(&g_layout)) layout_save_named(settings.active_layout);
+        settings.eigen_agenda_weg = 1;
+        settings_save();
+    }
     /* Sim-only: exercise a custom layout. $TOONUI_SIM_CUSTOM_LAYOUT turns it on
      * and loads $TOONUI_DATA_DIR/toonui_layout.cfg so screens render from it. */
     if (getenv("TOONUI_SIM_CUSTOM_LAYOUT")) {

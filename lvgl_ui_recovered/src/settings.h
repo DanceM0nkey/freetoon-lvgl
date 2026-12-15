@@ -553,6 +553,7 @@ typedef struct {
     int   cost_alert_pct;     /* melding als gisteren zoveel % duurder was dan normaal; 0 = uit */
     int   cost_alert_day;     /* de dag (jaar*1000+yday) waarop dat laatst beoordeeld is */
     int   energy_cost_label;  /* Energie-tegel: kosten van vandaag tonen (0/1) */
+    int   eigen_agenda_weg;   /* 1 = de Agenda is eenmalig van het beginscherm gehaald */
 } settings_t;
 
 #define FORECAST_AUTO   0

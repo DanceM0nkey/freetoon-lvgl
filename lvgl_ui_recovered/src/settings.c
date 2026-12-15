@@ -509,6 +509,7 @@ void settings_load(void) {
         else if (strcmp(k, "cost_alert_pct")        == 0) settings.cost_alert_pct = iv;
         else if (strcmp(k, "cost_alert_day")        == 0) settings.cost_alert_day = iv;
         else if (strcmp(k, "energy_cost_label")     == 0) settings.energy_cost_label = iv;
+        else if (strcmp(k, "eigen_agenda_weg")      == 0) settings.eigen_agenda_weg = iv;
         else if (strcmp(k, "anim_duration_sec")     == 0) settings.anim_duration_sec = iv;
         else if (strcmp(k, "home_theme")         == 0) settings.home_theme = iv;
         else if (strcmp(k, "home_light_mode")    == 0) settings.home_light_mode = iv;
@@ -1327,6 +1328,7 @@ static void settings_write_file(void) {
     fprintf(f, "cost_alert_pct=%d\n", settings.cost_alert_pct);
     fprintf(f, "cost_alert_day=%d\n", settings.cost_alert_day);
     fprintf(f, "energy_cost_label=%d\n", settings.energy_cost_label);
+    fprintf(f, "eigen_agenda_weg=%d\n", settings.eigen_agenda_weg);
     fprintf(f, "anim_duration_sec=%d\n", settings.anim_duration_sec);
     fprintf(f, "home_theme=%d\n", settings.home_theme);
     fprintf(f, "home_light_mode=%d\n", settings.home_light_mode);
