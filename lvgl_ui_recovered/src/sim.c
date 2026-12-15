@@ -3315,6 +3315,12 @@ int main(int argc, char ** argv) {
                 if (getenv("SIM_COSTS")) sscanf(getenv("SIM_COSTS"), "%lf,%lf", &yk, &ym);
                 for (int d = 2; d <= COSTS_HIST_DAYS; d++) costs_sim_set(d, 7.5 + (d % 3) * 0.5, 2.6 + (d % 4) * 0.2);
                 costs_sim_set(1, yk, ym);
+                /* SIM_COSTS_TODAY="kWh,m3": vandaag tot nu (Energie-tegel) */
+                if (getenv("SIM_COSTS_TODAY")) {
+                    double tk = 0, tm = 0;
+                    sscanf(getenv("SIM_COSTS_TODAY"), "%lf,%lf", &tk, &tm);
+                    costs_sim_today(tk, tm);
+                }
                 costs_check_now();
                 pump(20);
             }

@@ -30,6 +30,7 @@ static int    g_day_code = -1;    /* de dag waarvoor g_days geldt */
 static long   g_last_run = 0;
 static int    g_busy = 0;
 static int    g_sim = 0;
+static double g_sim_kwh = -1, g_sim_m3 = -1;   /* sim: vandaag */
 
 static int day_code(time_t t) {
     struct tm lt;
@@ -74,8 +75,8 @@ static void fill(cost_day_t * o, double kwh, double m3, long start, int today) {
 
 int costs_today(cost_day_t * out) {
     time_t now = time(NULL);
-    double kwh = energy_elec_today_kwh();
-    double m3  = energy_gas_today_m3();
+    double kwh = g_sim_kwh >= 0 ? g_sim_kwh : energy_elec_today_kwh();
+    double m3  = g_sim_m3 >= 0 ? g_sim_m3 : energy_gas_today_m3();
     fill(out, kwh, m3, midnight_ago(now, 0), 1);
     return out->ok;
 }
@@ -113,6 +114,18 @@ int costs_normal(cost_day_t * out, int * ndays) {
     return n >= COSTS_NORMAL_MIN_DAYS;
 }
 
+int costs_today_high(const cost_day_t * t) {
+    cost_day_t n;
+    if (!t || !t->ok || !costs_normal(&n, NULL) || n.total_eur < 0.50) return 0;
+    if (t->total_eur > n.total_eur) return 1;          /* nu al meer dan een hele normale dag */
+    time_t now = time(NULL);
+    double frac = (double)((long)now - midnight_ago(now, 0)) / 86400.0;
+    if (frac < 0.25) return 0;                         /* voor 6 uur zegt het tempo nog weinig */
+    double expect = n.total_eur * frac;
+    int pct = settings.cost_alert_pct > 0 ? settings.cost_alert_pct : 25;
+    return t->total_eur > expect * (1.0 + pct / 100.0) && t->total_eur - expect >= 0.25;
+}
+
 int costs_judge(double yday_eur, double normal_eur, int pct, double * over_pct) {
     if (over_pct) *over_pct = 0;
     if (pct <= 0 || normal_eur < 0.50 || yday_eur <= 0) return 0;
@@ -147,6 +160,10 @@ static void * worker(void * arg) {
         double lt = counter_delta("elec_quantity_lt", from, to);
         double gl = counter_delta("gas_quantity", from, to);
         double kwh = (nt < 0 && lt < 0) ? -1 : ((nt > 0 ? nt : 0) + (lt > 0 ? lt : 0)) / 1000.0;
+        if (kwh < 0) {                       /* meter met één teller */
+            double one = counter_delta("elec_quantity", from, to);
+            if (one >= 0) kwh = one / 1000.0;
+        }
         double m3  = gl < 0 ? -1 : gl / 1000.0;
         if (kwh > MAX_DAY_KWH) kwh = -1;
         if (m3 > MAX_DAY_M3) m3 = -1;
@@ -162,6 +179,8 @@ static void * worker(void * arg) {
         g_day_code = code;
     }
     g_busy = 0;
+    /* historie nog niet bereikbaar (net opgestart): over 5 minuten opnieuw */
+    if (got == 0) g_last_run = (long)time(NULL) - REFRESH_S + 300;
     pthread_mutex_unlock(&g_mtx);
     fprintf(stderr, "[kosten] historie bijgewerkt: %d van %d dagen\n", got, COSTS_HIST_DAYS);
     return NULL;
@@ -182,6 +201,8 @@ static void start_worker(void) {
     if (pthread_create(&t, NULL, worker, NULL) == 0) pthread_detach(t);
     else { pthread_mutex_lock(&g_mtx); g_busy = 0; pthread_mutex_unlock(&g_mtx); }
 }
+
+void costs_sim_today(double kwh, double m3) { g_sim_kwh = kwh; g_sim_m3 = m3; }
 
 void costs_sim_set(int ago, double kwh, double m3) {
     if (ago < 1 || ago > COSTS_HIST_DAYS) return;

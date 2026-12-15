@@ -38,7 +38,11 @@ int  costs_day(int ago, cost_day_t * out);
 /* Gemiddelde dag van dag 2..COSTS_HIST_DAYS. 1 = genoeg dagen; *ndays = gebruikt. */
 int  costs_normal(cost_day_t * out, int * ndays);
 
-/* Pure regel (getest): moet er gewaarschuwd worden? pct = drempel in
+/* Gaat vandaag duurder dan normaal? Meer dan een hele normale dag, of
+ * (na 6:00) boven het normale tempo tot nu toe plus de drempel. */
+int  costs_today_high(const cost_day_t * today);
+
+/* Pure regel: moet er gewaarschuwd worden? pct = drempel in
  * procent (0 = uit). *over_pct krijgt hoeveel procent boven normaal. */
 int  costs_judge(double yday_eur, double normal_eur, int pct, double * over_pct);
 
@@ -47,6 +51,7 @@ void costs_fmt_eur(char * buf, int n, double eur);
 
 /* Simulator: vaste dagen in plaats van de historie (SIM_COSTS). */
 void costs_sim_set(int ago, double elec_kwh, double gas_m3);
+void costs_sim_today(double elec_kwh, double gas_m3);
 /* Controleer nu meteen (sim, en na een wijziging van de drempel). */
 void costs_check_now(void);
 

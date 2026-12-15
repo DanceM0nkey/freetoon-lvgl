@@ -82,6 +82,16 @@ void et_tile_update(int slot_active) {
             else
                 ui_label_set_text(lbl_energy_w, energy_offline_label());
         }
+        /* Eigen: de kosten van vandaag. Zonder dynamisch contract groot onder
+         * de watts ("Vandaag € 2,14"), anders in de onderste regel; rood als
+         * vandaag duurder gaat dan normaal (costs_today_high). */
+        cost_day_t ct;
+        int cost = settings.energy_cost_label && costs_today(&ct);
+        uint32_t cost_col = cost && costs_today_high(&ct) ? 0xff4d4d : THEME_TEXT_HI;
+        char eur[24] = "";
+        if (cost) costs_fmt_eur(eur, sizeof eur, ct.total_eur);
+        int cost_mid = 0;                  /* de kosten staan onder de watts */
+
         /* Dynamic contract (#44): the current all-in price, top right,
          * coloured cheap / normal / expensive against today's quartiles,
          * plus the start of the cheapest 2-hour block. */
@@ -93,12 +103,13 @@ void et_tile_update(int slot_active) {
                 long cs; double ca;
                 if (tile && lv_obj_get_width(tile) >= SX(300) &&
                     ep_cheapest(2, &cs, &ca) && cs / 3600 != (long)time(NULL) / 3600) {
-                    time_t ct = (time_t)cs; struct tm ctm; localtime_r(&ct, &ctm);
+                    time_t ct2 = (time_t)cs; struct tm ctm; localtime_r(&ct2, &ctm);
                     snprintf(pb, sizeof pb, tr("€ %.2f per kWh | laagst %02du", "€ %.2f per kWh | lowest %02dh"), p, ctm.tm_hour);
                 } else {
                     snprintf(pb, sizeof pb, tr("€ %.2f per kWh", "€ %.2f per kWh"), p);
                 }
                 /* the watts up by half the price line, the price under them */
+                ui_obj_set_style_text_font(lbl_energy_today, SF(14), 0);
                 int ph = lv_font_get_line_height(SF(14));
                 int wy = g_energy_w_y - ph / 2 - 2;
                 if (lbl_energy_w) ui_obj_align(lbl_energy_w, LV_ALIGN_CENTER, 0, wy);
@@ -111,6 +122,18 @@ void et_tile_update(int slot_active) {
                 }
                 ui_obj_set_style_text_color(lbl_energy_today, lv_color_hex(c), 0);
                 ui_label_set_text(lbl_energy_today, pb);
+            } else if (cost) {
+                char cb[48];
+                snprintf(cb, sizeof cb, tr("Vandaag %s", "Today %s"), eur);
+                const lv_font_t * cf = SF(18);
+                ui_obj_set_style_text_font(lbl_energy_today, cf, 0);
+                int ph = lv_font_get_line_height(cf);
+                int wy = g_energy_w_y - ph / 2 - 2;
+                if (lbl_energy_w) ui_obj_align(lbl_energy_w, LV_ALIGN_CENTER, 0, wy);
+                ui_obj_align(lbl_energy_today, LV_ALIGN_CENTER, 0, wy + g_energy_w_h / 2 + ph / 2 + 2);
+                ui_obj_set_style_text_color(lbl_energy_today, lv_color_hex(cost_col), 0);
+                ui_label_set_text(lbl_energy_today, cb);
+                cost_mid = 1;
             } else {
                 ui_label_set_text(lbl_energy_today, "");
                 if (lbl_energy_w) ui_obj_align(lbl_energy_w, LV_ALIGN_CENTER, 0, g_energy_w_y);
@@ -118,28 +141,24 @@ void et_tile_update(int slot_active) {
         }
         /* Gas used today, under the watts. Was removed (CR10) when it showed
          * the meter total; users missed seeing their gas use here.
-         * Eigen: met de kosten van vandaag ervoor ("Vandaag € 2,14 · gas 1,23 m³"),
-         * oranje als vandaag nu al duurder is dan een normale hele dag. */
+         * Eigen: met een dynamisch contract staan de kosten hier ervoor. */
         if (lbl_energy_gas) {
             float g = energy_gas_today_m3();
-            cost_day_t ct, cn;
-            int cost = settings.energy_cost_label && costs_today(&ct);
-            if (cost || g >= 0) {
+            int cost_low = cost && !cost_mid;
+            if (cost_low || g >= 0) {
                 char gb[96], gm[40] = "";
                 if (g >= 0) {
-                    snprintf(gm, sizeof gm, cost ? tr("gas %.2f m³", "gas %.2f m³")
-                                                 : tr("Gas vandaag %.2f m³", "Gas today %.2f m³"), g);
+                    snprintf(gm, sizeof gm, cost_low ? tr("gas %.2f m³", "gas %.2f m³")
+                                                     : tr("Gas vandaag %.2f m³", "Gas today %.2f m³"), g);
                     if (settings.language != LANG_EN) { char * d = strchr(gm, '.'); if (d) *d = ','; }
                 }
-                if (cost) {
-                    char eur[24];
-                    costs_fmt_eur(eur, sizeof eur, ct.total_eur);
+                if (cost_low) {
                     int wide = tile && lv_obj_get_width(tile) >= SX(300);
                     if (g < 0)      snprintf(gb, sizeof gb, tr("Vandaag %s", "Today %s"), eur);
                     else if (wide)  snprintf(gb, sizeof gb, tr("Vandaag %s | %s", "Today %s | %s"), eur, gm);
                     else            snprintf(gb, sizeof gb, "%s | %s", eur, gm + 4);   /* zonder "gas " */
-                    int hi = costs_normal(&cn, NULL) && ct.total_eur > cn.total_eur && cn.total_eur >= 0.5;
-                    ui_obj_set_style_text_color(lbl_energy_gas, lv_color_hex(hi ? 0xff9a3c : THEME_TEXT_DIM), 0);
+                    ui_obj_set_style_text_color(lbl_energy_gas,
+                        lv_color_hex(cost_col == THEME_TEXT_HI ? THEME_TEXT_DIM : cost_col), 0);
                 } else {
                     snprintf(gb, sizeof gb, "%s", gm);
                     ui_obj_set_style_text_color(lbl_energy_gas, lv_color_hex(THEME_TEXT_DIM), 0);
